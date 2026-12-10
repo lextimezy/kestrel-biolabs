@@ -1,5 +1,7 @@
 # Kestrel BioLabs
 
+[![verify](https://github.com/lextimezy/kestrel-biolabs/actions/workflows/verify.yml/badge.svg)](https://github.com/lextimezy/kestrel-biolabs/actions/workflows/verify.yml)
+
 研究级多肽的数据展示站：产品中心、批次检测报告、关于与联系页，配一套**服务端驱动**的后台管理台。
 
 > **合规前提**：站内所有产品仅供实验室研究使用。全站没有价格、没有购物车、没有线上下单与支付。
@@ -405,6 +407,12 @@ npm run verify
 另外还有一组对抗性探针（32 项）做过：写入中途 `kill -9` ×6、20 并发读改写、50 并发询盘、路径穿越 12 例、损坏文件 5 种形态、`SIGTERM` 时在途写请求。
 
 `CHECK_REPORT.md` 记录了**实际跑了什么、结果如何、以及因此改了什么**——包括过程中撞出来的问题，不只是「全部通过」四个字。
+
+### 12.1 持续集成
+
+`.github/workflows/verify.yml` 在每次推送 `main` 和每个 PR 上自动跑：Node 20 / 22 / 24 三个版本 × （零依赖守卫 → 静态检查 → 接口测试 → `bash -n` 部署脚本语法）。
+
+没有 `npm ci` 也没有缓存步骤——零依赖项目不需要，整轮十几秒。零依赖守卫会拦下任何往 `package.json` 里加依赖的提交。
 
 ---
 

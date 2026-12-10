@@ -1,0 +1,60 @@
+name: verify
+
+# 每次推送到 main、以及所有 PR 都跑一遍静态检查与接口测试。
+# 项目零依赖，所以没有 npm ci / 缓存步骤，整个流程十几秒。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# 只读权限即可：这个流程不写回仓库
+permissions:
+  contents: read
+
+# 同一分支连续推送时取消上一轮，避免排队
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 20.x 是 package.json 里声明的最低支持版本，其余是当前 LTS 与最新版
+        node: ['20.x', '22.x', '24.x']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      # 守住「零运行时依赖」这条原则：一旦有人加依赖，这里直接红
+      - name: 确认仍是零依赖
+        run: |
+          node -e "
+            const pkg = require('./package.json');
+            const deps = Object.keys(pkg.dependencies || {}).concat(Object.keys(pkg.devDependencies || {}));
+            if (deps.length) {
+              console.error('项目声明了零依赖，但 package.json 里出现了：' + deps.join(', '));
+              process.exit(1);
+            }
+            console.log('零依赖 ✓');
+          "
+
+      - name: 静态检查
+        run: npm run check
+
+      - name: 接口测试
+        run: npm test
+
+      # 部署脚本的语法错误在服务器上才会暴露，这里先用 bash -n 挡一道
+      - name: 检查部署脚本语法
+        run: |
+          bash -n deploy/install.sh
+          echo "install.sh 语法 ✓"
