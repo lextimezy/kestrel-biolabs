@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product data — Kestrel BioLabs</title>
+  <meta name="description" content="Research-grade peptide product data: specifications, storage conditions, research focus and a batch test report index. For laboratory research use only.">
+  <meta name="theme-color" content="#fbfaf5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div data-site-header></div>
+
+  <main id="main">
+    <section class="page-head page-head--compact">
+      <div class="container" data-page-head></div>
+    </section>
+
+    <section class="section">
+      <div class="container" data-pdp></div>
+    </section>
+
+    <section class="section section--paper">
+      <div class="container" data-related></div>
+    </section>
+  </main>
+
+  <!-- Test report modal -->
+  <div class="modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-label="Test report details">
+    <div class="modal__bg" data-close-report></div>
+    <div class="modal__box" style="max-width:860px">
+      <div class="modal__head">
+        <span aria-hidden="true" data-icon="doc"></span>
+        <strong style="font:600 15px/1 var(--font-body)">Test report</strong>
+        <button class="icon-btn" type="button" data-close-report aria-label="Close report" style="margin-left:auto" data-icon="close"></button>
+      </div>
+      <div class="modal__body" data-report-body style="padding:24px"></div>
+    </div>
+  </div>
+
+  <div data-site-footer></div>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/product.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!window.KBUI) return;
+      document.querySelectorAll('[data-icon]').forEach(function (el) {
+        var k = el.getAttribute('data-icon');
+        if (window.KBUI.ICON[k]) el.innerHTML = window.KBUI.ICON[k];
+      });
+    });
+  </script>
+</body>
+</html>

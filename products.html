@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product centre — Kestrel BioLabs</title>
+  <meta name="description" content="Research-grade peptide product centre: browse lyophilised vials, pre-filled pens and lab supplies by research area and format, with batch numbers, specifications and a test report index.">
+  <meta name="theme-color" content="#fbfaf5">
+  <link rel="canonical" href="https://example-lab.com/products.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div data-site-header></div>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container" data-page-head></div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div data-filters></div>
+        <div data-grid class="grid-products"></div>
+        <div class="pager" data-pager></div>
+      </div>
+    </section>
+
+    <section class="section section--paper section--tight">
+      <div class="container">
+        <div class="callout">
+          <span aria-hidden="true" data-icon="info"></span>
+          <div>
+            <b>About the enquiry list:</b> "Add to enquiry" on a product card or detail page collects the entry in the enquiry list at the top right,
+            so you can send one request for documentation or batch verification. The list involves no pricing, stock commitments, orders or payment.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-site-footer></div>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/products.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      var host = document.querySelector('[data-icon="info"]');
+      if (host && window.KBUI) host.innerHTML = window.KBUI.ICON.info;
+    });
+  </script>
+</body>
+</html>

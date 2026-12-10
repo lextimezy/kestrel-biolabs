@@ -1,0 +1,10 @@
+services:
+  web:
+    build:
+      context: ..                 # 项目根目录
+      dockerfile: deploy/Dockerfile
+    image: kestrel-biolabs:latest
+    container_name: kestrel-biolabs
+    ports:
+      - "80:80"                   # 【改】宿主机端口:容器端口，如 "8080:80"
+    restart: unless-stopped

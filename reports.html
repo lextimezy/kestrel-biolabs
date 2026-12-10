@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Test report library — Kestrel BioLabs</title>
+  <meta name="description" content="An index of third-party test reports published per batch: purity, identity, heavy metals, sterility and more, all checkable against the product label.">
+  <meta name="theme-color" content="#fbfaf5">
+  <link rel="canonical" href="https://example-lab.com/reports.html">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div data-site-header></div>
+
+  <main id="main">
+    <section class="page-head">
+      <div class="container">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Test reports</span>
+        </nav>
+        <h1 class="h-display">Test report library</h1>
+        <p class="section-lead">Every report states the sample batch number, the test items and the results. Report numbers map one to one onto the batch numbers on the product labels, so you can check them yourself.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="callout">
+          <span aria-hidden="true" data-icon="info"></span>
+          <div>
+            <b>How to verify:</b> find the batch number on the product page → search that batch number here → open the report and compare test items and results.
+            If you need the original report file, request it through the Contact page.
+          </div>
+        </div>
+        <div data-filters></div>
+        <div data-list></div>
+      </div>
+    </section>
+
+    <section class="section section--paper section--tight">
+      <div class="container">
+        <div class="cta-band">
+          <div>
+            <h2>Need the original report for a specific batch?</h2>
+            <p>Send an enquiry quoting the batch number or report number and we will provide the matching file.</p>
+          </div>
+          <div class="cta-band__actions">
+            <a class="btn btn--on-dark btn--lg" href="contact.html">Submit an enquiry <span class="arrow">→</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal" id="reportModal" hidden role="dialog" aria-modal="true" aria-label="Test report details">
+    <div class="modal__bg" data-close-report></div>
+    <div class="modal__box" style="max-width:860px">
+      <div class="modal__head">
+        <span aria-hidden="true" data-icon="doc"></span>
+        <strong style="font:600 15px/1 var(--font-body)">Test report</strong>
+        <button class="icon-btn" type="button" data-close-report aria-label="Close report" style="margin-left:auto" data-icon="close"></button>
+      </div>
+      <div class="modal__body" data-report-body style="padding:24px"></div>
+    </div>
+  </div>
+
+  <div data-site-footer></div>
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/store.js"></script>
+  <script src="assets/js/ui.js"></script>
+  <script src="assets/js/reports.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!window.KBUI) return;
+      document.querySelectorAll('[data-icon]').forEach(function (el) {
+        var k = el.getAttribute('data-icon');
+        if (window.KBUI.ICON[k]) el.innerHTML = window.KBUI.ICON[k];
+      });
+    });
+  </script>
+</body>
+</html>

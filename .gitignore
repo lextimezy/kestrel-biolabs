@@ -1,0 +1,9 @@
+# 工具与系统文件
+.workbuddy/
+.DS_Store
+Thumbs.db
+*.swp
+
+# 本地开发临时文件
+_*.html
+*.log
