@@ -5,14 +5,29 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Product data — Kestrel BioLabs</title>
   <meta name="description" content="Research-grade peptide product data: specifications, storage conditions, research focus and a batch test report index. For laboratory research use only.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Kestrel BioLabs">
+  <meta property="og:title" content="Product data — Kestrel BioLabs">
+  <meta property="og:description" content="Research-grade peptide product data: specifications, storage conditions, research focus and a batch test report index. For laboratory research use only.">
+  <meta property="og:image" content="__SITE_ORIGIN__/assets/img/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Kestrel BioLabs — research-grade peptide data, reports by batch">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Product data — Kestrel BioLabs">
+  <meta name="twitter:description" content="Research-grade peptide product data: specifications, storage conditions, research focus and a batch test report index. For laboratory research use only.">
+  <meta name="twitter:image" content="__SITE_ORIGIN__/assets/img/og-cover.png">
   <meta name="theme-color" content="#fbfaf5">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
   <div data-site-header></div>
+  <div data-content-notice hidden></div>
 
   <main id="main">
     <section class="page-head page-head--compact">
@@ -42,18 +57,9 @@
   </div>
 
   <div data-site-footer></div>
-  <script src="assets/js/data.js"></script>
   <script src="assets/js/store.js"></script>
   <script src="assets/js/ui.js"></script>
   <script src="assets/js/product.js"></script>
-  <script>
-    document.addEventListener('DOMContentLoaded', function () {
-      if (!window.KBUI) return;
-      document.querySelectorAll('[data-icon]').forEach(function (el) {
-        var k = el.getAttribute('data-icon');
-        if (window.KBUI.ICON[k]) el.innerHTML = window.KBUI.ICON[k];
-      });
-    });
-  </script>
+  <script src="assets/js/icons.js"></script>
 </body>
 </html>

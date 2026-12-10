@@ -55,7 +55,7 @@
     if (!el) return;
     var parts = ['<nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Product centre</span></nav>'];
     var title = 'Product centre';
-    var lead = 'Browse the catalogue by research area and format. Every entry carries a batch number, specifications, a purity reference and storage conditions, plus a test report index.';
+    var lead = 'Browse the catalogue by research area and format. Every entry carries a batch number, specifications, a supplier-declared purity value and storage conditions, plus an index of any test reports published for that batch.';
 
     if (state.category !== 'all') {
       var c = Store.getCategory(state.category);
@@ -222,9 +222,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('products');
-    readQuery();
-    renderFilters();
-    refresh();
+    Store.ready(function () {
+      UI.init('products');
+      if (Store.loadError()) { UI.renderLoadError(); return; }
+      readQuery();
+      renderFilters();
+      refresh();
+    });
   });
 })(window);

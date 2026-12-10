@@ -34,8 +34,10 @@
     var el = document.querySelector('[data-company]');
     if (!el) return;
 
+    /* 空值不占一行：未填写的信息不应该在页面上留一排「—」 */
     function row(k, v) {
-      return '<dt>' + esc(k) + '</dt><dd>' + esc(v || '—') + '</dd>';
+      if (!v) return '';
+      return '<dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd>';
     }
 
     el.innerHTML =
@@ -95,7 +97,7 @@
       '<a class="btn btn--dark" href="contact.html">Questions about compliance? Talk to the team <span class="arrow">→</span></a>' +
       '</div>' +
       '<div class="split__media" style="border-color:var(--line-soft)">' +
-      '<img src="' + UI.placeholderImage({ label: 'LAB', sub: 'research use only', kind: 'lab' }) + '" alt="Placeholder laboratory illustration" width="800" height="600" loading="lazy">' +
+      '<img src="' + UI.placeholderImage({ label: 'LAB', sub: 'research use only', kind: 'lab' }) + '" alt="Laboratory illustration" width="800" height="600" loading="lazy">' +
       '</div></div>';
   }
 
@@ -112,11 +114,14 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('about');
-    renderStory();
-    renderCompany();
-    renderProcess();
-    renderCompliance();
-    renderCta();
+    Store.ready(function () {
+      UI.init('about');
+      if (Store.loadError()) { UI.renderLoadError(); return; }
+      renderStory();
+      renderCompany();
+      renderProcess();
+      renderCompliance();
+      renderCta();
+    });
   });
 })(window);

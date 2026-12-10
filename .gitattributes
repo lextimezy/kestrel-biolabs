@@ -1,0 +1,17 @@
+# 统一按 LF 存库与检出：项目里有 shell 脚本与 Node 代码，
+# 避免在 Windows 上检出 CRLF 后传到 Linux 服务器执行失败。
+* text=auto eol=lf
+
+*.sh        text eol=lf
+*.mjs       text eol=lf
+*.js        text eol=lf
+*.json      text eol=lf
+*.md        text eol=lf
+
+# 二进制资源不做换行转换
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.webp      binary
+*.ico       binary
+*.woff2     binary

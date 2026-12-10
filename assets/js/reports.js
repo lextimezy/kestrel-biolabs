@@ -61,8 +61,18 @@
   function renderList() {
     var el = document.querySelector('[data-list]');
     if (!el) return;
-    var list = Store.getReports();
+    var all = Store.getReports();
 
+    /* 整个报告库为空：不是筛选没命中，而是还没有任何报告，两者文案必须区分开 */
+    if (!all.length) {
+      var filters = document.querySelector('[data-filters]');
+      if (filters) filters.innerHTML = '';
+      el.innerHTML = UI.emptyNote(UI.t('noReports'), UI.t('noReportsHint'),
+        '<a class="btn btn--dark" href="contact.html">' + esc(UI.t('askForDocs')) + ' <span class="arrow">→</span></a>');
+      return;
+    }
+
+    var list = all;
     if (state.type !== 'all') list = list.filter(function (r) { return r.type === state.type; });
     if (state.product !== 'all') list = list.filter(function (r) { return r.productId === state.product; });
     if (state.q) {
@@ -82,10 +92,13 @@
 
     el.innerHTML = '<div class="doc-list">' + list.map(function (r) {
       var p = Store.getProduct(r.productId);
+      var meta = [esc(r.id), esc(r.type), 'Batch ' + esc(r.batch || '—'), esc(r.date || '—')];
+      if (r.result) meta.push(esc(r.result));
+      if (r.lab) meta.push(esc(r.lab));
       return '<article class="doc-item" id="' + esc(r.id) + '">' +
         '<span class="doc-item__ico" aria-hidden="true">' + UI.ICON.doc + '</span>' +
         '<span><span class="doc-item__t">' + esc(r.title) + '</span><br>' +
-        '<span class="doc-item__s">' + esc(r.id) + ' · ' + esc(r.type) + ' · Batch ' + esc(r.batch) + ' · ' + esc(r.date) + ' · ' + esc(r.result) + '</span></span>' +
+        '<span class="doc-item__s">' + meta.join(' · ') + '</span></span>' +
         '<span class="doc-item__r" style="display:flex;gap:8px;flex-wrap:wrap">' +
         (p ? '<a class="mini-btn" href="product.html?id=' + esc(p.id) + '">Related product</a>' : '') +
         '<button class="mini-btn" type="button" data-open-report="' + esc(r.id) + '">View details</button>' +
@@ -103,9 +116,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('reports');
-    renderFilters();
-    renderList();
-    mountModal();
+    Store.ready(function () {
+      UI.init('reports');
+      if (Store.loadError()) { UI.renderLoadError(); return; }
+      renderFilters();
+      renderList();
+      mountModal();
+    });
   });
 })(window);

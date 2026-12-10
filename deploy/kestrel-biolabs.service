@@ -1,0 +1,49 @@
+[Unit]
+Description=Kestrel BioLabs site (Node HTTP server)
+Documentation=file:///opt/kestrel-biolabs/deploy/部署说明.md
+After=network-online.target
+Wants=network-online.target
+# 启动期数据异常会让进程立刻退出。没有这两行时 Restart=always 会变成
+# 每 3 秒重启一次的无限循环，journal 被刷满且没人发现站点已挂。
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=kestrel
+Group=kestrel
+WorkingDirectory=/opt/kestrel-biolabs
+
+# 环境变量集中在 /etc/kestrel-biolabs.env（权限 600，属主 root）
+# 最少要写：PUBLIC_ORIGIN / DATA_DIR / ADMIN_PASSWORD / TRUST_PROXY
+EnvironmentFile=/etc/kestrel-biolabs.env
+
+ExecStart=/usr/bin/node server/index.js
+Restart=always
+RestartSec=3
+KillSignal=SIGTERM
+TimeoutStopSec=15
+
+# ---------- 加固 ----------
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+# 只有数据目录可写
+ReadWritePaths=/var/lib/kestrel-biolabs
+
+# ---------- 日志 ----------
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=kestrel-biolabs
+
+[Install]
+WantedBy=multi-user.target

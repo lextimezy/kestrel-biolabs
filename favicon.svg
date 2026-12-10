@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Kestrel BioLabs">
+  <title>Kestrel BioLabs</title>
+  <rect width="64" height="64" rx="14" fill="#141210"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#c7a33a" stroke-opacity=".45"/>
+  <g fill="none" stroke="#c7a33a" stroke-width="7" stroke-linecap="round">
+    <path d="M21 15v34"/>
+    <path d="M45 15 26.5 32.5"/>
+    <path d="M31 28.5 45 49"/>
+  </g>
+</svg>

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   后台控制模块（纯前端，数据存 localStorage）
+   后台控制模块（数据经服务端接口持久化）
    面板：概览 / 产品管理 / 检测报告 / 站点内容 / 方向与剂型 / 咨询记录 / 数据管理
    ========================================================================== */
 (function (global) {
@@ -74,7 +74,7 @@
     }).join('\r\n');
   }
 
-  /* 读取本地图片：缩放到最长边 1200px 并转 JPEG，控制 localStorage 占用 */
+  /* 读取本地图片：缩放到最长边 1200px 并转 JPEG，再上传到服务端换取 URL */
   function readImageFile(file, cb) {
     if (!file) return;
     if (!/^image\//.test(file.type)) { UI.toast('请选择图片文件', 'err'); return; }
@@ -118,7 +118,7 @@
       '<input type="file" accept="image/*" hidden data-img-upload="' + name + '"></label>' +
       '<button class="mini-btn" type="button" data-img-clear="' + name + '">清除</button>' +
       '</div>' +
-      '<span class="field__hint">上传的图片会缩放到最长边 1200px 并转为 JPEG 存在浏览器本地。正式部署建议改为上传到图床后填写地址。</span>' +
+      '<span class="field__hint">图片会先缩放到最长边 1200px 再上传到服务端，存放于 <code class="mono">/uploads/</code>。建议直接填入图床地址以减轻服务器磁盘压力。</span>' +
       '</div></div></div>';
   }
 
@@ -142,11 +142,18 @@
     input.addEventListener('input', function () { paint(); markDirty(); });
     if (upload) {
       upload.addEventListener('change', function () {
-        readImageFile(upload.files && upload.files[0], function (url) {
-          input.value = url;
-          paint();
-          markDirty();
-          UI.toast('图片已载入');
+        var file = upload.files && upload.files[0];
+        if (!file) return;
+        readImageFile(file, function (dataUrl) {
+          UI.toast('图片上传中…');
+          Store.uploadImage(dataUrl).then(function (url) {
+            input.value = url;
+            paint();
+            markDirty();
+            UI.toast('图片已上传');
+          }).catch(function (err) {
+            UI.toast('上传失败：' + ((err && err.message) || '未知错误'), 'err');
+          });
         });
         upload.value = '';
       });
@@ -231,7 +238,8 @@
       var out = {};
       fields.forEach(function (f) {
         var el = row.querySelector('[data-f="' + f + '"]');
-        out[f] = el ? el.value.trim() : '';
+        if (!el) { out[f] = ''; return; }
+        out[f] = el.type === 'checkbox' ? el.checked : el.value.trim();
       });
       return out;
     });
@@ -293,37 +301,91 @@
   }
 
   /* ======================================================================
-     登录门禁（演示级）
+     登录门禁（服务端校验，会话 8 小时）
      ====================================================================== */
-  function renderLogin() {
+  function renderLogin(notice) {
     var host = document.querySelector('[data-admin-root]');
-    var isDefault = Store.getPasscode() === 'KB-ADMIN';
     host.innerHTML =
       '<div class="container"><div class="login-card">' +
       '<h1>后台控制</h1>' +
-      '<p>此页面用于管理产品、检测报告、站点文案与咨询记录。当前为纯前端演示，访问口令仅用于避免误操作，<b>不构成安全认证</b>；正式部署请接入服务端鉴权。</p>' +
+      '<p>请输入管理员口令。会话在 8 小时后自动失效；连续输错会触发限流保护。</p>' +
+      (notice ? '<div class="callout" style="margin-bottom:18px"><div>' + esc(notice) + '</div></div>' : '') +
       '<form data-login-form novalidate>' +
       '<div class="field"><label for="adm-code">访问口令</label>' +
-      '<input id="adm-code" type="password" placeholder="' + (isDefault ? '演示口令：KB-ADMIN' : '请输入访问口令') + '" autocomplete="off">' +
+      '<input id="adm-code" type="password" placeholder="请输入管理员口令" autocomplete="current-password" required>' +
       '<span class="field__err" role="alert"></span></div>' +
       '<button class="btn btn--dark btn--block btn--lg" type="submit" style="margin-top:16px">进入后台</button>' +
       '</form>' +
-      (isDefault ? '<p class="form-note">演示口令：<code class="mono">KB-ADMIN</code>（可在「数据管理」中修改）</p>' : '') +
+      '<p class="form-note">首次部署的口令由服务端生成：见服务器启动日志，或 <code class="mono">data/initial-password.txt</code>。登录后请在「数据管理 → 访问口令」中修改。</p>' +
       '</div></div>';
 
-    host.querySelector('[data-login-form]').addEventListener('submit', function (e) {
+    var form = host.querySelector('[data-login-form]');
+    form.addEventListener('submit', function (e) {
       e.preventDefault();
       var input = host.querySelector('#adm-code');
-      if (Store.login(input.value)) {
-        renderApp();
+      var field = input.closest('.field');
+      var err = field.querySelector('.field__err');
+      var btn = form.querySelector('button[type="submit"]');
+      var value = input.value;
+      if (!value) {
+        err.textContent = '请输入口令';
+        input.focus();
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '验证中…';
+      err.textContent = '';
+      Store.login(value).then(function () {
         UI.toast('已进入后台');
-      } else {
-        var field = input.closest('.field');
-        var err = field.querySelector('.field__err');
-        if (err) err.textContent = '口令不正确';
+        return Store.reload();
+      }).then(function () {
+        renderApp();
+      }).catch(function (error) {
+        err.textContent = (error && error.message) || '登录失败';
         input.setAttribute('aria-invalid', 'true');
         input.value = '';
         input.focus();
+      }).then(function () {
+        btn.disabled = false;
+        btn.textContent = '进入后台';
+      });
+    });
+  }
+
+  /* ======================================================================
+     同步状态条：保存失败必须让人看见，不能静默
+     ====================================================================== */
+  function mountSyncBanner() {
+    var bar = document.createElement('div');
+    bar.className = 'sync-bar';
+    bar.setAttribute('role', 'status');
+    bar.setAttribute('aria-live', 'polite');
+    bar.hidden = true;
+    document.body.appendChild(bar);
+
+    Store.onSync(function (state) {
+      if (state.error) {
+        bar.hidden = false;
+        bar.classList.add('is-error');
+        bar.innerHTML =
+          '<b>保存失败</b><span>' + esc(state.error.message || '网络异常') + '</span>' +
+          '<button class="mini-btn" type="button" data-sync-retry>重试</button>';
+        var retry = bar.querySelector('[data-sync-retry]');
+        if (retry) {
+          retry.addEventListener('click', function () {
+            bar.hidden = true;
+            Store.flush();
+          });
+        }
+        return;
+      }
+      bar.classList.remove('is-error');
+      if (state.pending) {
+        bar.hidden = false;
+        bar.innerHTML = '<b>保存中…</b><span>正在同步到服务端</span>';
+      } else {
+        bar.hidden = true;
+        bar.innerHTML = '';
       }
     });
   }
@@ -371,8 +433,9 @@
 
     host.querySelector('[data-logout]').addEventListener('click', function () {
       if (!guardDirty()) return;
-      Store.logout();
-      renderLogin();
+      Store.flush().then(function () { return Store.logout(); }).then(function () {
+        renderLogin('已退出登录。');
+      });
     });
 
     renderPanel();
@@ -423,7 +486,7 @@
     var newInq = inq.filter(function (i) { return i.status !== 'done'; }).length;
 
     host.innerHTML =
-      panelHead('概览', '站点内容与数据的整体状态。所有修改即时生效并保存在浏览器本地存储。') +
+      panelHead('概览', '站点内容与数据的整体状态。所有修改保存到服务端，前台刷新即可看到。') +
       '<div class="kpi-grid">' +
       kpi('产品条目', all.length, '含草稿 ' + (all.length - published) + ' 条') +
       kpi('已发布', published, '前台可见') +
@@ -486,9 +549,30 @@
 
     if (noCategory.length) add('err', '<b>' + noCategory.length + '</b> 个产品的研究方向已不存在：' + esc(noCategory.map(function (p) { return p.name; }).join('、')) + '。请在「方向与剂型」中补回或重新指定。');
     if (noFormat.length) add('warn', '<b>' + noFormat.length + '</b> 个产品未勾选任何剂型：' + esc(noFormat.map(function (p) { return p.name; }).join('、')) + '。前台筛选时这些条目不会出现在任何剂型下。');
-    if (noReport.length) add('warn', '<b>' + noReport.length + '</b> 个产品没有关联检测报告：' + esc(noReport.map(function (p) { return p.name; }).join('、')) + '。');
+    if (noReport.length) add('warn', '<b>' + noReport.length + '</b> 个产品没有已公开的检测报告：' + esc(noReport.slice(0, 6).map(function (p) { return p.name; }).join('、')) + (noReport.length > 6 ? ' 等' : '') + '。报告是本站的核心承诺，上线前应尽量补齐。');
     if (orphanReports.length) add('err', '<b>' + orphanReports.length + '</b> 份报告关联的产品已不存在：' + esc(orphanReports.map(function (r) { return r.id; }).join('、')) + '。');
     if (dupReports.length) add('err', '存在重复的报告编号：' + esc(dupReports.join('、')) + '。');
+
+    var pendingReports = st.reports.filter(function (r) { return r.status === 'pending'; });
+    if (pendingReports.length) add('warn', '有 <b>' + pendingReports.length + '</b> 份报告处于「待补录」状态，前台不显示。');
+
+    var thinReports = st.reports.filter(function (r) { return r.status !== 'pending' && (!r.result || !r.lab); });
+    if (thinReports.length) add('warn', '<b>' + thinReports.length + '</b> 份报告缺少「结果」或「检测机构」，对外公示时信息不完整。');
+
+    var site = Store.getSite();
+    var contact = Store.getContact();
+    if (site.contentNoticeOn) {
+      add('warn', '站点顶部仍显示「内容提示」横幅（可在「站点内容 → 品牌与首屏」关闭）。确认内容已全部替换为真实信息后再关闭。');
+    }
+    var placeholderFields = [];
+    if (!contact.email || /example/i.test(contact.email)) placeholderFields.push('邮箱');
+    if (!contact.phone || /0{3}/.test(contact.phone)) placeholderFields.push('电话');
+    if (!contact.address || /placeholder|example/i.test(contact.address)) placeholderFields.push('地址');
+    if (!site.legalName || /placeholder/i.test(site.legalName)) placeholderFields.push('主体名称');
+    if (!Store.getCompany().licenseNote) placeholderFields.push('资质说明');
+    if (placeholderFields.length) {
+      add('err', '以下对外信息仍是占位内容：<b>' + esc(placeholderFields.join('、')) + '</b>。上线前必须替换为真实信息。');
+    }
 
     var drafts = st.products.filter(function (p) { return p.status === 'draft'; }).length;
     if (drafts) add('', '有 <b>' + drafts + '</b> 条草稿未发布，前台不会显示。');
@@ -903,8 +987,8 @@
     var firstProduct = Store.getState().products[0];
     var r = report || {
       id: '', productId: firstProduct ? firstProduct.id : '', title: '', type: 'HPLC / MS',
-      batch: '', lab: '独立第三方检测实验室（占位）', date: new Date().toISOString().slice(0, 7),
-      result: '', image: ''
+      batch: '', lab: '', date: new Date().toISOString().slice(0, 7),
+      result: '', image: '', status: 'published'
     };
 
     var opts = Store.getState().products.map(function (p) {
@@ -919,12 +1003,15 @@
       '<div class="admin-form">' +
       field('rid', '报告编号（留空自动生成）', 'text', r.id, false, { placeholder: '如 RPT-BC10-0126' }) +
       '<div class="field"><label for="e-productId">关联产品</label><select id="e-productId" name="productId">' + opts + '</select></div>' +
+      '<div class="field"><label for="e-rstatus">发布状态</label><select id="e-rstatus" name="rstatus">' +
+      '<option value="published"' + (r.status !== 'pending' ? ' selected' : '') + '>已公开（前台可见）</option>' +
+      '<option value="pending"' + (r.status === 'pending' ? ' selected' : '') + '>待补录（前台不显示）</option></select></div>' +
       field('title', '标题 *', 'text', r.title, true, { full: true }) +
       field('type', '检测类型', 'text', r.type, false, { placeholder: 'HPLC / MS' }) +
       field('batch', '批次号', 'text', r.batch) +
-      field('lab', '检测机构', 'text', r.lab) +
+      field('lab', '检测机构（请填写真实机构名称）', 'text', r.lab, false, { full: true }) +
       field('date', '检测日期', 'text', r.date, false, { placeholder: '2026-12' }) +
-      field('result', '结果', 'text', r.result) +
+      field('result', '结果（按报告原文填写，勿估填）', 'text', r.result) +
       imageFieldHtml('image', '报告图片', r.image) +
       '</div></div>' +
       '<div class="sticky-save">' +
@@ -959,7 +1046,8 @@
         lab: f.elements.lab.value.trim(),
         date: f.elements.date.value.trim(),
         result: f.elements.result.value.trim(),
-        image: f.elements.image.value.trim()
+        image: f.elements.image.value.trim(),
+        status: f.elements.rstatus.value === 'pending' ? 'pending' : 'published'
       }, isNew ? '' : r.id);
 
       if (!res.ok) { UI.toast(res.error, 'err'); return; }
@@ -1001,6 +1089,8 @@
       '<div class="field"><label>名称</label><input type="text" data-f="n" value="' + esc(r.n) + '"></div>' +
       '<div class="field"><label>身份 / 机构</label><input type="text" data-f="s" value="' + esc(r.s) + '"></div>' +
       '<div class="field"><label>内容</label><textarea data-f="t">' + esc(r.t) + '</textarea></div>' +
+      '<div class="field"><label style="display:flex;align-items:center;gap:8px;font-weight:400">' +
+      '<input type="checkbox" data-f="verified"' + (r.verified ? ' checked' : '') + '>已核实来源（未勾选的反馈不会出现在前台）</label></div>' +
       '</div>' +
       '<div class="row-item__side"><span class="row-item__n" data-row-n>' + (i + 1) + '</span>' +
       '<button class="mini-btn" type="button" data-row-up aria-label="上移">↑</button>' +
@@ -1063,6 +1153,11 @@
       field('popularChips', '热门标签（逗号分隔）', 'text', (site.popularChips || []).join(', ')) +
       field('noticeText', '首屏提示文案', 'text', site.noticeText) +
       field('noticeStrong', '首屏提示强调', 'text', site.noticeStrong) +
+      '<div class="field field--full"><label for="e-contentNoticeOn">顶部内容提示横幅</label><select id="e-contentNoticeOn" name="contentNoticeOn">' +
+      '<option value="0"' + (!site.contentNoticeOn ? ' selected' : '') + '>关闭</option>' +
+      '<option value="1"' + (site.contentNoticeOn ? ' selected' : '') + '>显示</option></select>' +
+      '<span class="field__hint">内容全部替换为真实信息后再关闭，避免对外展示示例数据。</span></div>' +
+      field('contentNotice', '横幅文案', 'textarea', site.contentNotice, false, { full: true, rows: 70 }) +
       '</div></div>' +
 
       '<div class="card editor-card" id="sec-stats"><h3 style="margin-bottom:8px">首页统计</h3>' +
@@ -1088,6 +1183,7 @@
       field('co_storage', '储存建议', 'text', company.storage, false, { full: true }) +
       field('co_support', '支持内容', 'text', company.support) +
       field('co_compliance', '合规边界', 'text', company.compliance) +
+      field('co_licenseNote', '资质与许可说明', 'textarea', company.licenseNote, false, { full: true, rows: 80 }) +
       '</div></div>' +
 
       '<div class="card editor-card" id="sec-story"><h3 style="margin-bottom:16px">品牌叙事</h3><div class="admin-form">' +
@@ -1200,6 +1296,8 @@
         popularChips: splitList(f.elements.popularChips.value),
         noticeText: f.elements.noticeText.value.trim(),
         noticeStrong: f.elements.noticeStrong.value.trim(),
+        contentNoticeOn: f.elements.contentNoticeOn.value === '1',
+        contentNotice: f.elements.contentNotice.value.trim(),
         seoTitle: f.elements.seoTitle.value.trim(),
         seoDesc: f.elements.seoDesc.value.trim(),
         stats: collectRows(host.querySelector('[data-stat-rows]'), ['k', 'n', 'unit', 't'])
@@ -1223,7 +1321,8 @@
         formats: f.elements.co_formats.value.trim(),
         storage: f.elements.co_storage.value.trim(),
         support: f.elements.co_support.value.trim(),
-        compliance: f.elements.co_compliance.value.trim()
+        compliance: f.elements.co_compliance.value.trim(),
+        licenseNote: f.elements.co_licenseNote.value.trim()
       });
 
       Store.updateStory({
@@ -1239,7 +1338,7 @@
 
       Store.saveFaqs(collectRows(host.querySelector('[data-faq-rows]'), ['q', 'a'])
         .filter(function (x) { return x.q; }));
-      Store.saveReviews(collectRows(host.querySelector('[data-review-rows]'), ['n', 's', 't'])
+      Store.saveReviews(collectRows(host.querySelector('[data-review-rows]'), ['n', 's', 't', 'verified'])
         .filter(function (x) { return x.n; }));
 
       UI.toast('站点内容已保存');
@@ -1520,8 +1619,12 @@
 
         detail.querySelector('[data-close-detail]').addEventListener('click', function () { detail.innerHTML = ''; });
         detail.querySelector('[data-save-note]').addEventListener('click', function () {
-          Store.updateInquiry(it.id, { note: detail.querySelector('[data-note]').value.trim() });
-          UI.toast('备注已保存');
+          var btn = detail.querySelector('[data-save-note]');
+          btn.disabled = true;
+          Store.updateInquiry(it.id, { note: detail.querySelector('[data-note]').value.trim() })
+            .then(function () { UI.toast('备注已保存'); })
+            .catch(function (err) { UI.toast('保存失败：' + ((err && err.message) || ''), 'err'); })
+            .then(function () { btn.disabled = false; });
         });
       });
     });
@@ -1531,9 +1634,13 @@
         var id = b.getAttribute('data-toggle-inq');
         var it = Store.getInquiries().filter(function (x) { return x.id === id; })[0];
         if (!it) return;
-        Store.updateInquiry(id, { status: it.status === 'done' ? 'new' : 'done' });
-        UI.toast(it.status === 'done' ? '已标为未处理' : '已标为已处理');
-        renderPanel();
+        var next = it.status === 'done' ? 'new' : 'done';
+        Store.updateInquiry(id, { status: next })
+          .then(function () {
+            UI.toast(next === 'done' ? '已标为已处理' : '已标为未处理');
+            renderPanel();
+          })
+          .catch(function (err) { UI.toast('更新失败：' + ((err && err.message) || ''), 'err'); });
       });
     });
 
@@ -1541,9 +1648,12 @@
       b.addEventListener('click', function () {
         var id = b.getAttribute('data-del-inq');
         if (!global.confirm('确认删除该咨询记录？')) return;
-        Store.deleteInquiry(id);
-        UI.toast('已删除');
-        renderPanel();
+        Store.deleteInquiry(id)
+          .then(function () {
+            UI.toast('已删除');
+            renderPanel();
+          })
+          .catch(function (err) { UI.toast('删除失败：' + ((err && err.message) || ''), 'err'); });
       });
     });
 
@@ -1554,16 +1664,20 @@
         var ids = selectedIds('inquiries');
         if (!ids.length) return;
         var act = b.getAttribute('data-bulk-do');
+        var task;
         if (act === 'delete') {
           if (!global.confirm('确认删除选中的 ' + ids.length + ' 条咨询记录？')) return;
-          Store.bulkDeleteInquiries(ids);
-          UI.toast('已删除 ' + ids.length + ' 条');
+          task = Store.bulkDeleteInquiries(ids);
         } else {
-          ids.forEach(function (id) { Store.updateInquiry(id, { status: act }); });
-          UI.toast('已更新 ' + ids.length + ' 条');
+          task = Store.markInquiries(ids, act);
         }
-        selection.inquiries = {};
-        renderPanel();
+        task.then(function (affected) {
+          UI.toast('已处理 ' + (affected == null ? ids.length : affected) + ' 条');
+          selection.inquiries = {};
+          renderPanel();
+        }).catch(function (err) {
+          UI.toast('操作失败：' + ((err && err.message) || ''), 'err');
+        });
       });
     });
   }
@@ -1573,62 +1687,69 @@
      ====================================================================== */
   function renderData(host) {
     var st = Store.getState();
-    var snap = Store.getSnapshot();
+    var inq = Store.getInquiries();
+    var sync = Store.syncState();
+    var rev = Store.getRev();
 
     host.innerHTML =
-      panelHead('数据管理', '导出备份、导入恢复、回滚与访问口令。所有数据保存在浏览器本地存储中。') +
+      panelHead('数据管理', '内容存储在服务端，每次保存自动生成可回滚的备份；询盘单独存储。') +
+
+      '<div class="card" style="margin-bottom:20px">' +
+      '<h3>当前数据</h3>' +
+      '<p class="form-note" style="margin-top:8px">产品 <b>' + st.products.length + '</b> 条 · 报告 <b>' + st.reports.length +
+      '</b> 份 · 方向 <b>' + st.categories.length + '</b> 个 · 剂型 <b>' + st.formats.length +
+      '</b> 种 · 咨询 <b>' + inq.length + '</b> 条。</p>' +
+      '<p class="form-note">内容版本号 <code class="mono">rev ' + rev + '</code> · 最近保存 ' +
+      esc(sync.savedAt ? UI.formatDate(sync.savedAt) + ' ' + String(sync.savedAt).slice(11, 16) : '—') +
+      (sync.error ? ' · <b style="color:var(--warn)">存在未同步的修改</b>' : '') + '</p>' +
+      '</div>' +
 
       '<div class="card" style="margin-bottom:20px">' +
       '<h3>导出</h3>' +
-      '<p class="form-note" style="margin-top:8px">当前数据：产品 <b>' + st.products.length + '</b> 条 · 报告 <b>' + st.reports.length + '</b> 份 · 方向 <b>' + st.categories.length + '</b> 个 · 剂型 <b>' + st.formats.length + '</b> 种 · 咨询 <b>' + st.inquiries.length + '</b> 条。</p>' +
+      '<p class="form-note" style="margin-top:8px">导出包含全部内容（含草稿与待补录报告）的 JSON，可用于迁移或离线留档。</p>' +
       '<div style="margin-top:16px"><button class="btn btn--dark" type="button" data-export>导出 JSON</button></div>' +
       '</div>' +
 
       '<div class="card" style="margin-bottom:20px">' +
       '<h3>导入</h3>' +
-      '<p class="form-note" style="margin-top:8px">选择此前导出的 JSON 文件，或直接粘贴 JSON 内容。导入前会自动生成一份可回滚的备份，并校验结构是否完整。</p>' +
+      '<p class="form-note" style="margin-top:8px">选择此前导出的 JSON 文件，或直接粘贴内容。导入前会自动生成备份，服务端会逐字段校验结构与引用关系。</p>' +
       '<div class="field" style="margin-top:16px"><label for="imp-file">选择文件</label><input id="imp-file" type="file" accept="application/json,.json"></div>' +
       '<div class="field" style="margin-top:12px"><label for="imp-text">或粘贴 JSON</label><textarea id="imp-text" placeholder=\'{"site": {...}, "products": [...], "reports": [...]}\'></textarea></div>' +
       '<div style="margin-top:16px"><button class="btn btn--ghost" type="button" data-import>导入并覆盖</button></div>' +
       '</div>' +
 
       '<div class="card" style="margin-bottom:20px">' +
-      '<h3>备份与回滚</h3>' +
-      (snap
-        ? '<p class="form-note" style="margin-top:8px">最近备份：<b>' + esc(snap.label) + '</b> · ' + esc(UI.formatDate(snap.at)) + ' ' + esc(String(snap.at).slice(11, 16)) + '</p>'
-        : '<p class="form-note" style="margin-top:8px">暂无备份。点击下方按钮可立即生成一份当前数据的快照。</p>') +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-      '<button class="btn btn--ghost" type="button" data-snapshot>生成备份</button>' +
-      '<button class="btn btn--line" type="button" data-restore' + (snap ? '' : ' disabled') + '>回滚到最近备份</button>' +
-      '</div></div>' +
+      '<div class="editor-head"><h3>备份与回滚</h3>' +
+      '<button class="mini-btn" type="button" data-snapshot>立即备份</button></div>' +
+      '<p class="form-note" style="margin-top:8px">每次保存、导入、回滚前都会自动备份，服务端保留最近 30 份。</p>' +
+      '<div data-backups style="margin-top:14px"><p class="form-note">正在读取备份列表…</p></div>' +
+      '</div>' +
 
       '<div class="card" style="margin-bottom:20px">' +
-      '<h3>恢复默认</h3>' +
-      '<p class="form-note" style="margin-top:8px">清除本地的全部修改，恢复为内置示例数据。会先自动生成备份，可随时回滚。</p>' +
-      '<div style="margin-top:16px"><button class="btn btn--line" type="button" data-reset style="color:var(--warn);border-color:rgba(179,38,30,.4)">恢复默认数据</button></div>' +
+      '<h3>恢复默认内容</h3>' +
+      '<p class="form-note" style="margin-top:8px">把内容恢复为出厂种子（示例产品、无报告、无评价）。会先自动备份，可随时回滚。</p>' +
+      '<div style="margin-top:16px"><button class="btn btn--line" type="button" data-reset style="color:var(--warn);border-color:rgba(179,38,30,.4)">恢复默认内容</button></div>' +
       '</div>' +
 
       '<div class="card" style="margin-bottom:20px">' +
       '<h3>访问口令</h3>' +
-      '<p class="form-note" style="margin-top:8px">修改后台的演示访问口令。口令保存在浏览器本地，<b>不具备安全性</b>，仅用于避免误操作。</p>' +
+      '<p class="form-note" style="margin-top:8px">口令以 scrypt 哈希保存在服务端，仅支持在此修改；至少 10 位。</p>' +
       '<div class="admin-form" style="margin-top:16px">' +
-      field('pass-new', '新口令（至少 4 位）', 'password', '') +
-      field('pass-confirm', '再次输入', 'password', '') +
+      field('pass-cur', '当前口令', 'password', '') +
+      field('pass-new', '新口令（至少 10 位）', 'password', '') +
+      field('pass-confirm', '再次输入新口令', 'password', '') +
       '</div>' +
-      '<div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">' +
-      '<button class="btn btn--ghost" type="button" data-save-pass>修改口令</button>' +
-      '<button class="btn btn--line" type="button" data-reset-pass>恢复默认口令</button>' +
-      '</div></div>' +
+      '<div style="margin-top:16px"><button class="btn btn--ghost" type="button" data-save-pass>修改口令</button></div>' +
+      '</div>' +
 
       '<div class="card">' +
-      '<div class="editor-head"><h3>操作日志</h3>' +
-      '<button class="mini-btn" type="button" data-clear-log>清空日志</button></div>' +
+      '<div class="editor-head"><h3>操作记录</h3>' +
+      '<span class="form-note" style="margin:0">由服务端在保存时记录，不可编辑</span></div>' +
       logHtml(0) +
       '</div>';
 
     host.querySelector('[data-export]').addEventListener('click', function () {
-      download('kestrel-biolabs-data-' + new Date().toISOString().slice(0, 10) + '.json', Store.exportJSON());
-      UI.toast('已导出 JSON');
+      global.location.href = '/api/admin/export';
     });
 
     var fileInput = host.querySelector('#imp-file');
@@ -1644,56 +1765,97 @@
     host.querySelector('[data-import]').addEventListener('click', function () {
       var text = host.querySelector('#imp-text').value.trim();
       if (!text) { UI.toast('请先选择文件或粘贴 JSON 内容', 'err'); return; }
-      if (!global.confirm('导入会覆盖当前全部数据（已自动生成备份，可回滚），确认继续？')) return;
-      try {
-        Store.importJSON(text);
+      if (!global.confirm('导入会覆盖当前全部内容（已自动备份，可回滚），确认继续？')) return;
+      var btn = host.querySelector('[data-import]');
+      btn.disabled = true;
+      Store.importJSON(text).then(function () {
         UI.toast('导入成功');
         renderPanel();
-      } catch (err) {
-        UI.toast('导入失败：' + err.message, 'err');
-      }
+      }).catch(function (err) {
+        UI.toast('导入失败：' + ((err && err.message) || ''), 'err');
+      }).then(function () { btn.disabled = false; });
     });
 
     host.querySelector('[data-snapshot]').addEventListener('click', function () {
-      if (Store.snapshot('手动备份')) { UI.toast('已生成备份'); renderPanel(); }
-      else UI.toast('备份失败：本地存储空间不足', 'err');
-    });
-
-    host.querySelector('[data-restore]').addEventListener('click', function () {
-      if (!global.confirm('回滚会丢弃备份之后的全部修改，确认继续？')) return;
-      if (Store.restoreSnapshot()) { UI.toast('已回滚到最近备份'); renderPanel(); }
-      else UI.toast('没有可用的备份', 'err');
+      var btn = host.querySelector('[data-snapshot]');
+      btn.disabled = true;
+      Store.createBackup().then(function (name) {
+        UI.toast(name ? '已生成备份' : '备份失败');
+        renderPanel();
+      }).catch(function (err) {
+        UI.toast('备份失败：' + ((err && err.message) || ''), 'err');
+        btn.disabled = false;
+      });
     });
 
     host.querySelector('[data-reset]').addEventListener('click', function () {
-      if (!global.confirm('确认恢复默认数据？当前全部修改将被清除（已自动生成备份）。')) return;
-      Store.reset();
-      UI.toast('已恢复默认数据');
-      renderPanel();
+      if (!global.confirm('确认恢复默认内容？当前全部修改将被替换（已自动备份，可回滚）。')) return;
+      Store.reset().then(function () {
+        UI.toast('已恢复默认内容');
+        renderPanel();
+      }).catch(function (err) {
+        UI.toast('恢复失败：' + ((err && err.message) || ''), 'err');
+      });
     });
 
     host.querySelector('[data-save-pass]').addEventListener('click', function () {
-      var a = host.querySelector('#e-pass-new').value.trim();
-      var b = host.querySelector('#e-pass-confirm').value.trim();
-      if (a.length < 4) { UI.toast('口令至少 4 位', 'err'); return; }
+      var cur = host.querySelector('#e-pass-cur').value;
+      var a = host.querySelector('#e-pass-new').value;
+      var b = host.querySelector('#e-pass-confirm').value;
+      if (!cur) { UI.toast('请输入当前口令', 'err'); return; }
+      if (a.length < 10) { UI.toast('新口令至少 10 位', 'err'); return; }
       if (a !== b) { UI.toast('两次输入不一致', 'err'); return; }
-      Store.setPasscode(a);
-      UI.toast('口令已修改');
-      host.querySelector('#e-pass-new').value = '';
-      host.querySelector('#e-pass-confirm').value = '';
+      var btn = host.querySelector('[data-save-pass]');
+      btn.disabled = true;
+      Store.changePassword(cur, a).then(function () {
+        UI.toast('口令已修改');
+        host.querySelector('#e-pass-cur').value = '';
+        host.querySelector('#e-pass-new').value = '';
+        host.querySelector('#e-pass-confirm').value = '';
+      }).catch(function (err) {
+        UI.toast((err && err.message) || '修改失败', 'err');
+      }).then(function () { btn.disabled = false; });
     });
 
-    host.querySelector('[data-reset-pass]').addEventListener('click', function () {
-      if (!global.confirm('恢复为默认演示口令 KB-ADMIN？')) return;
-      Store.setPasscode('');
-      UI.toast('已恢复默认口令');
-    });
+    paintBackups(host.querySelector('[data-backups]'));
+  }
 
-    host.querySelector('[data-clear-log]').addEventListener('click', function () {
-      if (!global.confirm('确认清空全部操作日志？')) return;
-      Store.clearLog();
-      UI.toast('日志已清空');
-      renderPanel();
+  function paintBackups(slot) {
+    if (!slot) return;
+    Store.listBackups().then(function (items) {
+      if (!items.length) {
+        slot.innerHTML = '<p class="form-note">暂无备份。</p>';
+        return;
+      }
+      slot.innerHTML =
+        '<div class="table-wrap"><table class="table" style="min-width:0">' +
+        '<thead><tr><th class="col-nowrap">时间</th><th>说明</th><th class="col-nowrap">大小</th><th class="col-actions">操作</th></tr></thead><tbody>' +
+        items.slice(0, 10).map(function (b) {
+          return '<tr>' +
+            '<td class="num">' + esc(UI.formatDate(b.at)) + ' ' + esc(String(b.at).slice(11, 16)) + '</td>' +
+            '<td>' + esc(b.reason || '自动备份') + '</td>' +
+            '<td class="num">' + Math.max(1, Math.round(b.size / 1024)) + ' KB</td>' +
+            '<td class="col-actions"><button class="mini-btn" type="button" data-restore-backup="' + esc(b.name) + '">回滚到此版本</button></td>' +
+            '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+
+      UI.$$('[data-restore-backup]', slot).forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var name = btn.getAttribute('data-restore-backup');
+          if (!global.confirm('回滚会覆盖当前内容（回滚前会自动再备份一次），确认继续？')) return;
+          btn.disabled = true;
+          Store.restoreBackup(name).then(function () {
+            UI.toast('已回滚到该备份');
+            renderPanel();
+          }).catch(function (err) {
+            UI.toast('回滚失败：' + ((err && err.message) || ''), 'err');
+            btn.disabled = false;
+          });
+        });
+      });
+    }).catch(function (err) {
+      slot.innerHTML = '<p class="form-note">备份列表读取失败：' + esc((err && err.message) || '') + '</p>';
     });
   }
 
@@ -1701,8 +1863,16 @@
      启动
      ====================================================================== */
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('');
-    if (Store.isAuthed()) renderApp();
-    else renderLogin();
+    Store.useAdmin();
+    Store.ready(function () {
+      UI.init('');
+      mountSyncBanner();
+      if (Store.loadError() && !Store.isAuthed()) {
+        renderLogin('无法连接服务端，请确认服务已启动后刷新页面。');
+        return;
+      }
+      if (Store.isAuthed()) renderApp();
+      else renderLogin();
+    });
   });
 })(window);

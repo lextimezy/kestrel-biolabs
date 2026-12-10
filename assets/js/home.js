@@ -17,6 +17,11 @@
       return '<a class="chip" href="products.html?q=' + encodeURIComponent(c) + '">' + esc(c) + '</a>';
     }).join('');
 
+    var reportCount = Store.getReports().length;
+    var proofReports = reportCount
+      ? '<span class="proof__item"><b>' + reportCount + '</b> report' + (reportCount > 1 ? 's' : '') + ' open to check</span>'
+      : '<span class="proof__item"><b>Reports</b> available on request</span>';
+
     el.innerHTML =
       '<div class="container hero__inner">' +
       '<div class="hero__copy">' +
@@ -35,8 +40,8 @@
       '</div>' +
       '<div class="proof">' +
       '<span class="proof__item"><b>Batches</b> traceable</span><span class="proof__dot" aria-hidden="true"></span>' +
-      '<span class="proof__item"><b>Reports</b> open to check</span><span class="proof__dot" aria-hidden="true"></span>' +
-      '<span class="proof__item"><a class="link-gold" href="reports.html">Browse the report library <span class="arrow">→</span></a></span>' +
+      proofReports + '<span class="proof__dot" aria-hidden="true"></span>' +
+      '<span class="proof__item"><a class="link-gold" href="reports.html">' + esc(reportCount ? 'Browse the report library' : 'See how reports are published') + ' <span class="arrow">→</span></a></span>' +
       '</div></div>' +
       '<div class="hero__art" aria-hidden="true">' +
       '<div class="hero__shot">' +
@@ -45,7 +50,7 @@
       '</div>' +
       '<div class="hero__floor"></div>' +
       '<span class="hero__tag hero__tag--a"><i></i><b>Same batch</b> two formats</span>' +
-      '<span class="hero__tag hero__tag--b"><b>≥99%</b> HPLC reference purity</span>' +
+      '<span class="hero__tag hero__tag--b"><b>Batch</b> traceable to its report</span>' +
       '</div></div>';
 
     var form = $('[data-hero-search]', el);
@@ -71,15 +76,25 @@
     var el = $('[data-reports]');
     if (!el) return;
     var reports = Store.getReports();
+
+    /* 小节标题由本函数统一输出，index.html 里不再写死，避免空态时出现两个标题 */
+    var head =
+      '<div class="section-head"><p class="eyebrow">' + esc(UI.t('testingEyebrow')) + '</p>' +
+      '<h2 class="h-display">' + esc(UI.t('testingTitle')) + ' <em>' + esc(UI.t('testingTitleAccent')) + '</em>.</h2>' +
+      '<p class="section-lead">' + esc(UI.t('testingLead')) + '</p></div>';
+
     if (!reports.length) {
-      el.innerHTML = '<p class="muted">No reports available yet.</p>';
+      el.innerHTML = head +
+        UI.emptyNote(UI.t('noReports'), UI.t('noReportsHint'),
+          '<a class="btn btn--line" href="contact.html">' + esc(UI.t('askForDocs')) + ' <span class="arrow">→</span></a>');
       return;
     }
-    el.innerHTML =
+
+    el.innerHTML = head +
       '<div class="carousel__head">' +
       '<p class="carousel__meta"><b>' + reports.length + '</b> published reports · each verifiable by batch number</p>' +
       '<div class="carousel__nav">' +
-      '<span class="carousel__count" data-carousel-count>1 / ' + reports.length + '</span>' +
+      '<span class="carousel__count" data-carousel-count aria-live="polite"></span>' +
       '<button class="carousel__btn" type="button" data-carousel-prev aria-label="Previous report">' + UI.ICON.arrowL + '</button>' +
       '<button class="carousel__btn" type="button" data-carousel-next aria-label="Next report">' + UI.ICON.arrowR + '</button>' +
       '</div></div>' +
@@ -88,7 +103,7 @@
         var p = Store.getProduct(r.productId);
         return '<article class="report-card">' +
           '<a class="report-card__img" href="reports.html#' + esc(r.id) + '">' +
-          '<img src="' + UI.reportImage(r) + '" alt="Placeholder report cover for ' + esc(r.title) + '" width="600" height="800" loading="lazy"></a>' +
+          '<img src="' + UI.reportImage(r) + '" alt="Report cover: ' + esc(r.title) + '" width="600" height="800" loading="lazy"></a>' +
           '<div class="report-card__body">' +
           '<h3 class="report-card__t"><a href="reports.html#' + esc(r.id) + '">' + esc(r.title) + '</a></h3>' +
           '<p class="report-card__m"><span>' + esc(r.batch) + '</span><span>' + esc(r.date) + '</span></p>' +
@@ -102,24 +117,78 @@
     var prev = $('[data-carousel-prev]', el);
     var next = $('[data-carousel-next]', el);
 
+    var GAP = 16;
+    var total = reports.length;
+    var cols = 0;
+    var stepPx = 0;
+
+    /* 按容器宽度选列数。优先选能整除总数的列数，这样每一页都是满的；
+       除不尽时退回基准列数，用不可见的占位卡补齐末页，
+       保证任何宽度下右边缘都不会切出半张卡片。 */
+    function pickColumns(width) {
+      var base = width >= 1120 ? 4 : width >= 840 ? 3 : width >= 560 ? 2 : 1;
+      /* 报告数量比列数还少时按数量收窄，否则一张卡只占四分之一宽 */
+      if (total < base) base = total;
+      if (base < 2) return 1;
+
+      /* 优先用能整除总数的列数（6 份走 3 列 = 两页刚好满）；
+         没有整除档就沿用基准列数，末页用不可见占位补齐。
+         不去为了少一个空格而减列数——那样卡片会被拉得过宽。 */
+      for (var c = base; c >= 2; c -= 1) {
+        if (total % c === 0) return c;
+      }
+      return base;
+    }
+
+    function fillGhosts(n) {
+      UI.$$('.report-card--ghost', track).forEach(function (g) { g.parentNode.removeChild(g); });
+      for (var i = 0; i < n; i += 1) {
+        var g = document.createElement('div');
+        g.className = 'report-card report-card--ghost';
+        g.setAttribute('aria-hidden', 'true');
+        track.appendChild(g);
+      }
+    }
+
+    function pageCount() {
+      return Math.max(1, Math.ceil(total / cols));
+    }
+
     function update() {
-      var card = track.querySelector('.report-card');
-      var step = card ? card.offsetWidth + 16 : 280;
-      var idx = Math.round(track.scrollLeft / step) + 1;
-      var max = reports.length;
-      count.textContent = Math.min(idx, max) + ' / ' + max;
+      var step = stepPx || 1;
+      var page = Math.min(pageCount(), Math.round(track.scrollLeft / step) + 1);
+      count.textContent = page + ' / ' + pageCount();
       prev.disabled = track.scrollLeft <= 4;
       next.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
     }
-    function stepSize() {
-      var card = track.querySelector('.report-card');
-      return card ? card.offsetWidth + 16 : 280;
+
+    function layout() {
+      var width = track.clientWidth;
+      if (!width) return;
+
+      var nextCols = pickColumns(width);
+      var changed = nextCols !== cols;
+      cols = nextCols;
+
+      /* 卡片宽度精确均分，除不尽时向下取整，宁可右侧留一点空隙也不溢出 */
+      var cardW = (width - GAP * (cols - 1)) / cols;
+      track.style.setProperty('--card-w', cardW.toFixed(3) + 'px');
+      stepPx = cols * (cardW + GAP);
+
+      if (changed) fillGhosts((cols - (total % cols)) % cols);
+
+      var max = Math.max(0, track.scrollWidth - track.clientWidth);
+      if (track.scrollLeft > max) track.scrollLeft = max;
+
+      update();
     }
-    prev.addEventListener('click', function () { track.scrollBy({ left: -stepSize(), behavior: 'smooth' }); });
-    next.addEventListener('click', function () { track.scrollBy({ left: stepSize(), behavior: 'smooth' }); });
+
+    prev.addEventListener('click', function () { track.scrollBy({ left: -stepPx, behavior: 'smooth' }); });
+    next.addEventListener('click', function () { track.scrollBy({ left: stepPx, behavior: 'smooth' }); });
     track.addEventListener('scroll', UI.debounce(update, 80), { passive: true });
-    global.addEventListener('resize', UI.debounce(update, 150));
-    update();
+    global.addEventListener('resize', UI.debounce(layout, 150));
+
+    layout();
   }
 
   function renderProducts() {
@@ -136,7 +205,7 @@
       '<div class="section-head section-head--split">' +
       '<div><p class="eyebrow">Product centre</p>' +
       '<h2 class="h-display">Compounds in stock, <em>organised by research area</em>.</h2>' +
-      '<p class="section-lead">Every entry carries a batch number, specifications, a purity reference and storage conditions, plus an index of the matching test reports. No prices are shown and there is no online checkout.</p></div>' +
+      '<p class="section-lead">Every entry carries a batch number, specifications, a supplier-declared purity value and storage conditions, plus an index of any test reports published for that batch. No prices are shown and there is no online checkout.</p></div>' +
       '<div class="tabs" role="tablist" aria-label="Filter by format">' +
       tabs.map(function (t, i) {
         return '<button class="tab" type="button" role="tab" data-tab="' + t.id + '" aria-selected="' + (i === 0 ? 'true' : 'false') + '">' +
@@ -192,15 +261,25 @@
     var el = $('[data-reviews]');
     if (!el) return;
     var list = Store.getReviews();
-    el.innerHTML =
-      '<div class="section-head section-head--center"><p class="eyebrow">Feedback</p>' +
-      '<h2 class="h-display">What researchers say</h2>' +
-      '<p class="section-lead">The text below is placeholder copy and can be replaced with real feedback in the admin console.</p></div>' +
+    var head =
+      '<div class="section-head section-head--center"><p class="eyebrow">' + esc(UI.t('feedbackEyebrow')) + '</p>' +
+      '<h2 class="h-display">' + esc(UI.t('feedbackTitle')) + '</h2>' +
+      '<p class="section-lead">' + esc(UI.t('feedbackLead')) + '</p></div>';
+
+    if (!list.length) {
+      el.innerHTML = head + UI.emptyNote(UI.t('noReviews'), UI.t('noReviewsHint'));
+      return;
+    }
+
+    el.innerHTML = head +
       '<div class="reviews">' +
       list.map(function (r) {
-        return '<article class="review"><p class="review__stars" aria-label="Five stars">★★★★★</p>' +
+        var stars = Math.max(1, Math.min(5, parseInt(r.stars, 10) || 5));
+        return '<article class="review">' +
+          '<p class="review__stars" aria-label="' + stars + ' / 5"><span aria-hidden="true">' +
+          new Array(stars + 1).join('★') + '</span></p>' +
           '<p class="review__t">' + esc(r.t) + '</p>' +
-          '<div class="review__m"><span class="review__av" aria-hidden="true">' + esc(r.n.charAt(0)) + '</span>' +
+          '<div class="review__m"><span class="review__av" aria-hidden="true">' + esc((r.n || '?').charAt(0)) + '</span>' +
           '<span><span class="review__n">' + esc(r.n) + '</span><br><span class="review__s">' + esc(r.s) + '</span></span></div></article>';
       }).join('') +
       '</div>';
@@ -251,7 +330,7 @@
       '<p class="section-lead">' + esc(p.summary) + '</p>' +
       '<div class="band__facts">' +
       '<div class="fact"><p class="fact__k">Specifications</p><p class="fact__v">' + esc((p.specs || []).join(' / ')) + '</p></div>' +
-      '<div class="fact"><p class="fact__k">Purity reference</p><p class="fact__v">' + esc(p.purity) + '</p></div>' +
+      '<div class="fact"><p class="fact__k">Declared purity</p><p class="fact__v">' + esc(p.purity || '—') + '</p></div>' +
       '<div class="fact"><p class="fact__k">Reports</p><p class="fact__v">' + reports.length + '</p></div>' +
       '</div>' +
       '<div class="tag-list" style="margin-bottom:24px">' +
@@ -261,7 +340,7 @@
       '<a class="btn btn--dark" href="product.html?id=' + esc(p.id) + '">View the full data sheet <span class="arrow">→</span></a>' +
       '<button class="btn btn--ghost" type="button" data-add-inquiry="' + esc(p.id) + '">Add to enquiry</button>' +
       '</div></div>' +
-      '<div class="band__media"><img src="' + UI.productImage(p) + '" alt="Placeholder product illustration for ' + esc(p.name) + '" width="800" height="600" loading="lazy"></div>' +
+      '<div class="band__media"><img src="' + UI.productImage(p) + '" alt="Product illustration: ' + esc(p.name) + '" width="800" height="600" loading="lazy"></div>' +
       '</div>';
   }
 
@@ -281,15 +360,18 @@
   function $(sel) { return document.querySelector(sel); }
 
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('home');
-    renderHero();
-    renderStats();
-    renderReports();
-    renderProducts();
-    renderFeatured();
-    renderStory();
-    renderReviews();
-    renderFaq();
-    renderCta();
+    Store.ready(function () {
+      UI.init('home');
+      if (Store.loadError()) { UI.renderLoadError(); return; }
+      renderHero();
+      renderStats();
+      renderReports();
+      renderProducts();
+      renderFeatured();
+      renderStory();
+      renderReviews();
+      renderFaq();
+      renderCta();
+    });
   });
 })(window);

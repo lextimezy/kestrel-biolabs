@@ -23,20 +23,41 @@
       '<a class="btn btn--dark" href="products.html">Back to the product centre</a></div>';
   }
 
+  /* 详情页的 canonical / og:url 需要带上真实 id，静态文件里只能写占位 */
+  function setHeadMeta(p) {
+    var origin = global.location.origin + global.location.pathname;
+    var url = origin + '?id=' + encodeURIComponent(p.id);
+
+    var link = document.querySelector('link[rel="canonical"]');
+    if (!link) {
+      link = document.createElement('link');
+      link.setAttribute('rel', 'canonical');
+      document.head.appendChild(link);
+    }
+    link.setAttribute('href', url);
+
+    [['meta[property="og:url"]', 'content'], ['meta[property="og:title"]', 'content'],
+     ['meta[name="twitter:title"]', 'content']].forEach(function (pair) {
+      var node = document.querySelector(pair[0]);
+      if (!node) return;
+      node.setAttribute(pair[1], pair[0].indexOf('title') !== -1 ? p.name + ' — Kestrel BioLabs' : url);
+    });
+  }
+
   function buildGallery(p) {
     var shots = [];
     if (p.image) shots.push({ src: p.image, alt: 'Product image for ' + p.name, format: '' });
     (p.formats || []).forEach(function (f) {
       shots.push({
         src: UI.productImage(p, { kind: f === 'pen' ? 'pen' : 'vial' }),
-        alt: p.name + ' · ' + Store.getFormat(f).name + ' (placeholder image)',
+        alt: p.name + ' · ' + Store.getFormat(f).name,
         format: f
       });
     });
     Store.getReports(p.id).slice(0, 2).forEach(function (r) {
-      shots.push({ src: UI.reportImage(r), alt: r.title + ' (placeholder image)', format: '' });
+      shots.push({ src: UI.reportImage(r), alt: 'Report cover: ' + r.title, format: '' });
     });
-    if (!shots.length) shots.push({ src: UI.productImage(p), alt: p.name + ' (placeholder image)', format: '' });
+    if (!shots.length) shots.push({ src: UI.productImage(p), alt: 'Product illustration: ' + p.name, format: '' });
     return shots;
   }
 
@@ -51,6 +72,9 @@
     document.title = p.name + ' — Product data — Kestrel BioLabs';
     var desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute('content', p.summary);
+
+    /* 详情页 URL 带 ?id=，静态 HTML 里不能写死 canonical，只能在渲染后按真实 id 生成 */
+    setHeadMeta(p);
 
     var head = document.querySelector('[data-page-head]');
     if (head) {
@@ -147,7 +171,10 @@
       row('Batch no.', p.batch) +
       row('Specifications', (p.specs || []).join(' / ')) +
       row('Formats', (p.formats || []).map(function (f) { return Store.getFormat(f).name; }).join(' / ')) +
-      row('Purity reference', p.purity) +
+      row('Declared purity', p.purity) +
+      row('Purity verification', reports.length
+        ? 'Covered by ' + reports.length + ' published report' + (reports.length > 1 ? 's' : '')
+        : 'No report published yet') +
       row('CAS', p.cas) +
       row('Molecular weight', p.mw) +
       row('Sequence / composition', p.sequence) +
@@ -155,7 +182,7 @@
       row('Research focus', (p.researchFocus || []).join(', ')) +
       row('Date added', p.addedAt) +
       '</tbody></table>' +
-      '<p class="field__hint">The values in this table are governed by the test report for the batch. To obtain the original report, request it through the Contact page.</p>' +
+      '<p class="field__hint">“Declared purity” is the value supplied by the manufacturer and is not an in-house measurement. Where a report has been published for the batch it is listed under Test reports; request the original document through the Contact page if you need to verify it yourself.</p>' +
       '</div>' +
 
       '<div class="pdp-panel prose" data-panel="storage" hidden>' +
@@ -279,9 +306,12 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    UI.init('products');
-    var p = Store.getProduct(getId());
-    if (!p) { renderNotFound(); return; }
-    render(p);
+    Store.ready(function () {
+      UI.init('products');
+      if (Store.loadError()) { UI.renderLoadError(); return; }
+      var p = Store.getProduct(getId());
+      if (!p) { renderNotFound(); return; }
+      render(p);
+    });
   });
 })(window);

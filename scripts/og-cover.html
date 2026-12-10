@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>og-cover generator</title>
+<style>
+  /* 仅用于生成 assets/img/og-cover.png，不对外提供 */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    background: #fbfaf5;
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    color: #141210;
+    position: relative;
+  }
+  .frame {
+    position: absolute; inset: 0;
+    border: 1px solid rgba(199,163,58,.45);
+  }
+  .inner {
+    position: absolute; inset: 26px;
+    border: 1px solid rgba(199,163,58,.25);
+  }
+  .pad { position: absolute; left: 74px; right: 74px; top: 84px; }
+  .mark { display: flex; align-items: center; gap: 18px; }
+  .mark svg { width: 56px; height: 56px; display: block; }
+  .mark span {
+    font: 600 13px/1 "Segoe UI", Arial, sans-serif;
+    letter-spacing: .34em; text-transform: uppercase; color: #6e655a;
+  }
+  .rule { height: 1px; background: rgba(199,163,58,.5); margin: 34px 0 30px; }
+  h1 {
+    font-family: "Arial Black", "Segoe UI", Arial, sans-serif;
+    font-weight: 900; font-size: 82px; line-height: .94;
+    letter-spacing: -.02em; text-transform: uppercase;
+  }
+  h1 em { font-style: normal; color: #a8822a; }
+  .sub {
+    margin-top: 26px; max-width: 800px;
+    font-size: 23px; line-height: 1.5; color: #4a443b;
+  }
+  .foot {
+    position: absolute; left: 74px; right: 74px; bottom: 62px;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 15px; letter-spacing: .06em; color: #6e655a;
+  }
+  .pill {
+    border: 1px solid rgba(199,163,58,.6);
+    background: #fbf5e3; color: #7a6320;
+    padding: 8px 16px; border-radius: 999px;
+    font-size: 13px; letter-spacing: .16em; text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+  <div class="frame"></div>
+  <div class="inner"></div>
+  <div class="pad">
+    <div class="mark">
+      <svg viewBox="0 0 64 64" width="56" height="56" aria-hidden="true">
+        <rect width="64" height="64" rx="14" fill="#141210"/>
+        <g fill="none" stroke="#c7a33a" stroke-width="7" stroke-linecap="round">
+          <path d="M21 15v34"/><path d="M45 15 26.5 32.5"/><path d="M31 28.5 45 49"/>
+        </g>
+      </svg>
+      <span>Kestrel BioLabs</span>
+    </div>
+    <div class="rule"></div>
+    <h1>Research-grade<br>peptide <em>data</em></h1>
+    <p class="sub">Batch numbers, specifications and storage conditions for lyophilised vials and pre-filled pens — with test reports published per batch.</p>
+  </div>
+  <div class="foot">
+    <span class="pill">For laboratory research use only</span>
+    <span>No online checkout · Reports by batch</span>
+  </div>
+</body>
+</html>

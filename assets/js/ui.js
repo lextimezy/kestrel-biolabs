@@ -46,9 +46,10 @@
       adminConsole: '后台控制',
       contactDetails: '联系方式',
       footerDisclaimer: '合规声明：本站展示的全部产品<b>仅供实验室研究使用</b>，不得用于人体或动物疾病的诊断、治疗或预防。本站不提供在线下单、购物车与支付功能，页面内容不构成任何医疗建议。使用者须自行确认所在地区、所属机构的相关规定。',
-      footerPlaceholderNote: '页面内容为占位示例，可通过后台控制模块替换',
+      footerLegalNote: '页面内容由站点运营方维护，如有疑问可通过联系方式核实。',
+      contactNotListed: '联系方式请通过咨询表单获取',
       viewDetailOf: '查看 {name} 详情',
-      productImageAlt: '{name} 产品示意图（占位）',
+      productImageAlt: '{name} 产品示意图',
       hasPen: '含笔剂型',
       viewData: '查看资料',
       inList: '已在清单',
@@ -60,7 +61,7 @@
       testDate: '检测日期',
       result: '结果',
       relatedProduct: '对应产品',
-      reportPlaceholderNote: '此为占位报告视图。部署时可在此处嵌入报告文件或提供下载链接。',
+      reportPlaceholderNote: '本页仅展示报告摘要，用于快速核对批次与结果。原始报告文件可应要求提供。',
       viewRelatedProduct: '查看对应产品 →',
       siteSearch: '站内搜索',
       closeSearch: '关闭搜索',
@@ -77,9 +78,30 @@
       mobileMenu: '移动端菜单',
       closeMenu: '关闭菜单',
       navLabel: '导航',
+      mainNav: '主导航',
       other: '其他',
       toastAdded: '已加入咨询清单',
-      toastAlready: '该产品已在咨询清单中'
+      toastAlready: '该产品已在咨询清单中',
+      contentNoticeLabel: '内容提示',
+      loadErrorTitle: '内容加载失败',
+      loadErrorBody: '页面数据暂时无法获取，请检查网络后重试。',
+      retry: '重试',
+      noReports: '暂无已公开的检测报告。',
+      noReportsHint: '报告录入后会自动出现在这里，并可按批次号检索。',
+      noReviews: '暂无已核实的用户反馈。',
+      noReviewsHint: '我们只展示可核实的反馈，未经验证的评论不会出现在页面上。',
+      reportLibraryTitle: '按批次号核对的检测报告',
+      askForDocs: '索取资料包',
+      testingEyebrow: '第三方检测',
+      testingTitle: '检测报告，',
+      testingTitleAccent: '按批次公开',
+      testingLead: '每份报告都写明样品批次号、检测项目与结果，可以逐条对照产品标签核对。原始报告文件可应要求提供。',
+      feedbackEyebrow: '用户反馈',
+      feedbackTitle: '研究者怎么评价',
+      feedbackLead: '只展示可核实来源的反馈，并标注其身份与所属机构类型。',
+      sampleBadge: '示例',
+      pendingBadge: '待补录',
+      declaredLabel: '供应商声明值'
     },
     en: {
       skip: 'Skip to main content',
@@ -114,21 +136,22 @@
       adminConsole: 'Admin console',
       contactDetails: 'Contact details',
       footerDisclaimer: 'Compliance notice: every product shown on this site is <b>for laboratory research use only</b> and must not be used to diagnose, treat or prevent disease in humans or animals. This site offers no online ordering, cart or payment, and nothing here constitutes medical advice. Users are responsible for confirming the rules that apply in their region and institution.',
-      footerPlaceholderNote: 'Page content is placeholder copy and can be replaced from the admin console',
+      footerLegalNote: 'Page content is maintained by the site operator. Contact us if you need anything on this page verified.',
+      contactNotListed: 'Get in touch through the enquiry form',
       viewDetailOf: 'View details for {name}',
-      productImageAlt: 'Placeholder product illustration for {name}',
+      productImageAlt: 'Product illustration: {name}',
       hasPen: 'Pen available',
       viewData: 'View data',
       inList: 'In your list',
       addToList: 'Add to enquiry',
-      reportCoverAlt: 'Placeholder report cover for {title}',
+      reportCoverAlt: 'Report cover: {title}',
       reportId: 'Report no.',
       batchNo: 'Batch no.',
       testingLab: 'Testing laboratory',
       testDate: 'Test date',
       result: 'Result',
       relatedProduct: 'Related product',
-      reportPlaceholderNote: 'This is a placeholder report view. At deployment you can embed the report file or link to a download here.',
+      reportPlaceholderNote: 'This view shows the report summary for a quick batch-and-result check. The original report file is available on request.',
       viewRelatedProduct: 'View the related product →',
       siteSearch: 'Site search',
       closeSearch: 'Close search',
@@ -145,9 +168,30 @@
       mobileMenu: 'Mobile menu',
       closeMenu: 'Close menu',
       navLabel: 'Navigation',
+      mainNav: 'Main navigation',
       other: 'Other',
       toastAdded: 'Added to your enquiry list',
-      toastAlready: 'This product is already in your enquiry list'
+      toastAlready: 'This product is already in your enquiry list',
+      contentNoticeLabel: 'Content notice',
+      loadErrorTitle: 'Content could not be loaded',
+      loadErrorBody: 'The page data is temporarily unavailable. Check your connection and try again.',
+      retry: 'Retry',
+      noReports: 'No test reports have been published yet.',
+      noReportsHint: 'Reports appear here automatically once they are entered, and can be searched by batch number.',
+      noReviews: 'No verified feedback has been published yet.',
+      noReviewsHint: 'Only feedback we can verify is shown here. Unverified comments are never published.',
+      reportLibraryTitle: 'Test reports you can check by batch number',
+      askForDocs: 'Request the documentation pack',
+      testingEyebrow: 'Third-party testing',
+      testingTitle: 'Test reports,',
+      testingTitleAccent: 'published per batch',
+      testingLead: 'Every report states the sample batch number, the test items and the results, so you can compare it line by line against the product label. Original report files are available on request.',
+      feedbackEyebrow: 'Feedback',
+      feedbackTitle: 'What researchers say',
+      feedbackLead: 'Only feedback with a verifiable source is shown, together with the reviewer’s role and organisation type.',
+      sampleBadge: 'Sample',
+      pendingBadge: 'Pending',
+      declaredLabel: 'Declared by supplier'
     }
   };
 
@@ -197,11 +241,36 @@
     document.documentElement.style.removeProperty('--sbw');
   }
 
-  /* 打开一个弹层：记录触发元素，锁滚动，聚焦首个可交互元素 */
+  /* 打开一个弹层：记录触发元素，锁滚动，聚焦首个可交互元素，并限制 Tab 不逃出弹层 */
+  function focusables(el) {
+    return $$('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', el)
+      .filter(function (node) { return node.offsetParent !== null || node === document.activeElement; });
+  }
+
+  function trapFocus(e) {
+    if (e.key !== 'Tab') return;
+    var el = e.currentTarget;
+    var list = focusables(el);
+    if (!list.length) { e.preventDefault(); return; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
   function openOverlay(el, trigger, focusSel) {
     if (!el || !el.hidden) return;
     overlayStack.push({ el: el, trigger: trigger || document.activeElement });
     el.hidden = false;
+    if (!el.__kbTrap) {
+      el.addEventListener('keydown', trapFocus);
+      el.__kbTrap = true;
+    }
     lockScroll();
     var target = focusSel ? $(focusSel, el) : null;
     if (!target) target = $('input, button, [href], select, textarea', el);
@@ -319,9 +388,24 @@
     return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
   }
 
+  /* 图片地址消毒：只放行站内路径与 http(s)，其余一律回落到占位图。
+     服务端已经做过一次校验，这里是纵深防御——即使数据被绕过写入，也不会撑破属性。 */
+  function safeImageUrl(value) {
+    var s = String(value == null ? '' : value).trim();
+    if (!s) return '';
+    if (/["'<>`\s\\]/.test(s)) return '';
+    if (s.charAt(0) === '/') {
+      if (s.indexOf('//') === 0 || s.indexOf('..') !== -1) return '';
+      return /^\/[A-Za-z0-9._\-\/]+$/.test(s) ? s : '';
+    }
+    if (/^https?:\/\/[^\s"'<>`\\]+$/i.test(s)) return s;
+    return '';
+  }
+
   function productImage(product, opts) {
     opts = opts || {};
-    if (product && product.image) return product.image;
+    var custom = product ? safeImageUrl(product.image) : '';
+    if (custom) return custom;
     var isPen = opts.kind === 'pen' || ((product.formats || []).length === 1 && product.formats[0] === 'pen');
     return placeholderImage({
       label: product ? product.name : 'PRODUCT',
@@ -332,7 +416,8 @@
   }
 
   function reportImage(report) {
-    if (report && report.image) return report.image;
+    var custom = report ? safeImageUrl(report.image) : '';
+    if (custom) return custom;
     return placeholderImage({ label: report ? report.type : 'REPORT', sub: report ? report.batch : '', kind: 'doc' });
   }
 
@@ -532,7 +617,7 @@
       '<a class="brand" href="index.html" aria-label="' + esc(site.brandName + ' ' + site.brandSub) + ' · ' + t('home') + '">' +
       '<span class="brand__mark" aria-hidden="true">' + esc(site.brandMark) + '</span>' +
       '<span class="brand__name">' + esc(site.brandName) + '<small>' + esc(site.brandSub) + '</small></span></a>' +
-      '<nav class="nav" aria-label="主导航">' +
+      '<nav class="nav" aria-label="' + t('mainNav') + '">' +
       '<div class="nav__item"><a class="nav__link" href="index.html"' + (active === 'home' ? ' aria-current="page"' : '') + '>' + t('home') + '</a></div>' +
       '<div class="nav__item" data-dropdown>' +
       '<a class="nav__link" href="products.html"' + (active === 'products' ? ' aria-current="page"' : '') + ' aria-haspopup="true" aria-expanded="false">' + t('products') + ICON.chev + '</a>' +
@@ -600,15 +685,20 @@
       '<li><a href="admin.html">' + t('adminConsole') + '</a></li>' +
       '</ul></div>' +
       '<div class="footer-col"><h4>' + t('contactDetails') + '</h4>' +
-      '<p>' + esc(contact.address) + '</p>' +
-      '<p style="margin-top:10px">' + esc(contact.email) + '<br>' + esc(contact.phone) + '<br>' + esc(contact.hours) + '</p>' +
+      (contact.address ? '<p>' + esc(contact.address) + '</p>' : '') +
+      '<p' + (contact.address ? ' style="margin-top:10px"' : '') + '>' +
+      [contact.email, contact.phone, contact.hours].filter(Boolean).map(esc).join('<br>') +
+      '</p>' +
+      (contact.email || contact.phone || contact.hours || contact.address
+        ? ''
+        : '<p><a class="link-gold" href="contact.html">' + t('contactNotListed') + ' →</a></p>') +
       '</div></div>' +
       '<p class="footer-disclaimer" style="margin-top:24px">' +
       t('footerDisclaimer') +
       '</p>' +
       '<div class="footer-bottom">' +
       '<span>© ' + new Date().getFullYear() + ' ' + esc(site.legalName) + '</span>' +
-      '<span>' + t('footerPlaceholderNote') + '</span>' +
+      '<span>' + t('footerLegalNote') + '</span>' +
       '</div></div></footer>';
 
     var mount = $('[data-site-footer]');
@@ -638,7 +728,7 @@
       '<h3 class="p-card__name"><a href="product.html?id=' + esc(p.id) + '">' + esc(p.name) + '</a></h3>' +
       '<p class="p-card__code">' + esc(p.batch) + ' · ' + esc(fmtNames) + '</p>' +
       '<p class="p-card__desc">' + esc(p.summary) + '</p>' +
-      '<div class="p-card__specs">' + specs + '<span class="spec-pill">' + esc(p.purity) + '</span></div>' +
+      '<div class="p-card__specs">' + specs + '<span class="spec-pill" title="' + esc(t('declaredLabel')) + '">' + esc(p.purity) + '</span></div>' +
       '<div class="p-card__foot">' +
       '<a class="btn btn--ghost btn--sm" href="product.html?id=' + esc(p.id) + '">' + t('viewData') + '</a>' +
       '<button class="btn btn--dark btn--sm" type="button" data-add-inquiry="' + esc(p.id) + '">' +
@@ -922,9 +1012,58 @@
   }
 
   /* ---------- 初始化 ---------- */
+  /* ---------- 内容提示条：运营未替换示例数据时一直显示 ---------- */
+  function renderContentNotice() {
+    var site = Store.getSite();
+    var host = document.querySelector('[data-content-notice]');
+    if (!host) return;
+    if (!site.contentNoticeOn || !site.contentNotice) {
+      host.innerHTML = '';
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+    host.innerHTML =
+      '<div class="content-notice" role="status">' +
+      '<span class="content-notice__tag">' + esc(t('contentNoticeLabel')) + '</span>' +
+      '<span class="content-notice__text">' + esc(site.contentNotice) + '</span>' +
+      '</div>';
+  }
+
+  /* ---------- 空状态：集合为空时给出说明与下一步，不留空白 ---------- */
+  function emptyNote(title, body, actionHtml) {
+    return '<div class="empty-note">' +
+      '<p class="empty-note__t">' + esc(title) + '</p>' +
+      (body ? '<p class="empty-note__d">' + esc(body) + '</p>' : '') +
+      (actionHtml ? '<div class="empty-note__a">' + actionHtml + '</div>' : '') +
+      '</div>';
+  }
+
+  /* ---------- 内容加载失败：给出可重试的明确状态，而不是空白页 ---------- */
+  function renderLoadError() {
+    var host = document.querySelector('main#main');
+    if (!host) return;
+    host.innerHTML =
+      '<section class="section"><div class="container">' +
+      '<div class="empty-state" style="margin:80px 0">' +
+      '<h3>' + esc(t('loadErrorTitle')) + '</h3>' +
+      '<p>' + esc(t('loadErrorBody')) + '</p>' +
+      '<button class="btn btn--dark" type="button" data-retry-load>' + esc(t('retry')) + '</button>' +
+      '</div></div></section>';
+    var btn = host.querySelector('[data-retry-load]');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        btn.disabled = true;
+        btn.textContent = '…';
+        Store.reload().then(function () { global.location.reload(); });
+      });
+    }
+  }
+
   function init(active) {
     renderHeader(active);
     renderFooter();
+    renderContentNotice();
     mountOffcanvas();
     mountSearch();
     mountInquiryDrawer();
@@ -953,6 +1092,10 @@
     closeOverlay: closeOverlay,
     toast: toast,
     init: init,
+    renderLoadError: renderLoadError,
+    renderContentNotice: renderContentNotice,
+    emptyNote: emptyNote,
+    safeImageUrl: safeImageUrl,
     Inquiry: Inquiry,
     refreshInquiryButtons: refreshInquiryButtons,
     ICON: ICON

@@ -1,0 +1,16 @@
+# 构建上下文只需要源码，以下内容不进镜像也不必上传给 docker daemon
+data/
+node_modules/
+.git/
+.github/
+.workbuddy-ai/
+tests/
+audit/
+scripts/
+deploy/
+*.log
+*.tmp
+.env
+.env.*
+CHECK_REPORT.md
+README.md

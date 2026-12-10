@@ -797,8 +797,11 @@ html[lang^="en"] .cta-band h2 { letter-spacing: -0.02em; }
 .carousel__btn:hover:not(:disabled) { border-color: var(--gold); background: var(--paper-2); }
 .carousel__btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .carousel__track {
+  /* 列数与卡片宽度由 home.js 按容器宽度算出，保证每屏正好放下整数张卡 */
+  --gap: 16px;
+  --card-w: 264px;
   display: flex;
-  gap: 16px;
+  gap: var(--gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -806,7 +809,7 @@ html[lang^="en"] .cta-band h2 { letter-spacing: -0.02em; }
 }
 .carousel__track::-webkit-scrollbar { display: none; }
 .report-card {
-  flex: 0 0 264px;
+  flex: 0 0 var(--card-w);
   scroll-snap-align: start;
   border: 1px solid var(--line-soft);
   border-radius: var(--radius);
@@ -814,6 +817,8 @@ html[lang^="en"] .cta-band h2 { letter-spacing: -0.02em; }
   overflow: hidden;
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
+/* 末页不足一整屏时用它占位，避免最后一张卡被拉宽或右边缘切出半张 */
+.report-card--ghost { visibility: hidden; pointer-events: none; }
 .report-card:hover { transform: translateY(-3px); border-color: #d8c37e; box-shadow: var(--shadow); }
 .report-card__img { aspect-ratio: 3 / 4; background: var(--paper-2); overflow: hidden; }
 .report-card__img img { width: 100%; height: 100%; object-fit: cover; }
@@ -1736,7 +1741,17 @@ body.is-admin .container { max-width: 1480px; }
 
 /* 报告弹窗布局 */
 .report-modal-grid { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 24px; align-items: start; }
-.report-modal-grid > img { border: 1px solid var(--line-soft); border-radius: 12px; }
+/* 全局 img 规则没有 height:auto，width/height 属性会把封面撑成竖条并留白，
+   这里按 3:4 固定比例裁切，与列表页的报告封面保持一致 */
+.report-modal-grid > img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--paper-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+}
 .report-modal__t { font: 700 20px/1.4 var(--font-body); }
 .report-modal__table { margin-top: 16px; width: 100%; }
 
@@ -1899,4 +1914,106 @@ body.is-locked { overflow: hidden; padding-right: var(--sbw, 0); }
   *,
   *::before,
   *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+}
+
+/* ==========================================================================
+   运营态补充：内容提示条 / 同步状态条 / 空状态
+   ========================================================================== */
+
+/* ---------- 顶部内容提示：示例数据未替换时持续显示 ---------- */
+.content-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px clamp(16px, 4vw, 40px);
+  background: var(--gold-wash);
+  border-bottom: 1px solid var(--line);
+  font: 400 13px/1.5 var(--font-body);
+  color: var(--text-2);
+}
+.content-notice__tag {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #141210;
+  font: 500 11px/1.6 var(--font-body);
+  letter-spacing: .04em;
+}
+.content-notice__text { min-width: 0; overflow-wrap: break-word; }
+
+/* ---------- 后台同步状态条 ---------- */
+.sync-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  color: #f4f0e6;
+  font: 400 13px/1.5 var(--font-body);
+  box-shadow: 0 8px 28px rgba(20, 18, 16, .22);
+}
+.sync-bar b { font-weight: 600; }
+.sync-bar span { min-width: 0; overflow-wrap: break-word; }
+/* 组件自己设了 display，会盖掉 UA 的 [hidden]，必须显式让位 */
+.sync-bar[hidden],
+.content-notice[hidden] { display: none; }
+.sync-bar.is-error {
+  background: #4a1512;
+  border-color: rgba(255, 255, 255, .22);
+}
+.sync-bar .mini-btn {
+  flex: 0 0 auto;
+  background: rgba(255, 255, 255, .14);
+  border-color: rgba(255, 255, 255, .3);
+  color: #fff;
+}
+
+/* ---------- 空状态：报告库 / 反馈 ---------- */
+.empty-note {
+  padding: 28px 24px;
+  border: 1px dashed var(--line-soft);
+  border-radius: var(--radius);
+  background: var(--paper-1);
+  text-align: center;
+}
+.empty-note h3,
+.empty-note__t {
+  font: 500 17px/1.4 var(--font-body);
+  margin-bottom: 8px;
+}
+.empty-note p,
+.empty-note__d {
+  font: 400 14px/1.65 var(--font-body);
+  color: var(--muted);
+  max-width: 52ch;
+  margin: 0 auto;
+}
+.empty-note__a {
+  margin-top: 18px;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 报告状态角标 */
+.badge--pending {
+  background: rgba(179, 38, 30, .1);
+  color: var(--warn);
+  border: 1px solid rgba(179, 38, 30, .28);
+}
+
+@media (max-width: 560px) {
+  .sync-bar { left: 16px; right: 16px; transform: none; max-width: none; }
+  .content-notice { padding: 10px 16px; }
 }
